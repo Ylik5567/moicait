@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Akermansex Mods</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- ВАЖНО: вставь свои ключи Supabase ниже, чтобы хранение было ПЕРМАНЕНТНЫМ -->
+<script>
+  // TODO: замени на свои значения из Supabase (Project Settings → API)
+  window.SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+  window.SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_KEY";
+  // Имя бакета для файлов (создай в Storage): builds
+  window.SUPABASE_BUCKET = "builds";
+</script>
+
+<style>
+  :root{
+    --bg:#0a0c12;
+    --fg:#e9eef6;
+    --muted:#9aa5b4;
+    --card: rgba(255,255,255,0.06);
+    --stroke: rgba(255,255,255,0.12);
+    --accent: #7bffdc;
+    --accent-2: #8aa2ff;
+    --radius: 16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font:500 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(123,255,220,0.10), transparent 60%),
+      radial-gradient(900px 500px at 10% -15%, rgba(138,162,255,0.10), transparent 60%),
+      var(--bg);
+    color:var(--fg);
+  }
+
+  header{
+    position:sticky; top:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:12px 18px;
+    background: linear-gradient(180deg, rgba(10,12,18,0.85), rgba(10,12,18,0.55));
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--stroke);
+  }
+  .brand{font-weight:800; letter-spacing:.3px}
+  .filters{display:flex; gap:8px; flex-wrap:wrap}
+  .filters button{
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,0.05);
+    color:var(--fg); padding:8px 12px; border-radius:10px; cursor:pointer;
+    transition:.15s ease;
+  }
+  .filters button:hover{transform:translateY(-1px); background:rgba(255,255,255,0.08)}
+
+  .admin{
+    display:flex; align-items:center; gap:8px;
+  }
+  .admin input{
+    background: rgba(255,255,255,0.05); color:var(--fg);
+    border:1px solid var(--stroke); border-radius:10px; padding:8px 10px; outline:none;
+  }
+  .btn{
+    border:1px solid rgba(123,255,220,0.35);
+    background: linear-gradient(180deg, rgba(123,255,220,0.18), rgba(138,162,255,0.10));
+    color:var(--fg); padding:9px 14px; border-radius:12px; cursor:pointer;
+    box-shadow: 0 10px 28px rgba(123,255,220,0.15), inset 0 0 0 1px rgba(255,255,255,0.06);
+    transition:.15s ease;
+  }
+  .btn:hover{transform:translateY(-1px)}
+
+  .wrap{width:min(1120px,94%); margin:16px auto 60px;}
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px,1fr));
+    gap:16px;
+  }
+  .card{
+    background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.08));
+    border:1px solid var(--stroke);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow: 0 0 40px rgba(123,255,220,0.10), inset 0 0 30px rgba(255,255,255,0.04);
+  }
+  .card__media{aspect-ratio: 16/10; background:#111; position:relative; overflow:hidden}
+  .card__media img{width:100%; height:100%; object-fit:cover; display:block}
+  .card__body{padding:14px}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .title{margin:0; font-size:16px; font-weight:700}
+  .meta{margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:12px}
+  .tag{border:1px solid var(--stroke); border-radius:999px; padding:4px 8px; background:rgba(255,255,255,0.04)}
+  .notes{margin:10px 0 12px; color:#cfd6e3; font-size:14px; min-height:2.2em}
+  .actions{display:flex; gap:8px}
+  .btn-ghost{
+    border:1px solid var(--stroke); background:rgba(255,255,255,0.04); color:var(--fg);
+    padding:8px 12px; border-radius:10px; cursor:pointer; transition:.15s ease;
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,0.07)}
+
+  /* Модалка */
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; place-items:center; backdrop-filter: blur(4px);}
+  .modal__inner{
+    width:min(520px,92%); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.08));
+    border:1px solid var(--stroke); border-radius:18px; padding:16px; box-shadow: 0 0 40px rgba(138,162,255,0.15);
+  }
+  .modal__header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .form{display:grid; gap:10px}
+  .field{display:grid; gap:6px}
+  .field span{color:var(--muted); font-size:12px}
+  .input, .textarea, .file{
+    background: rgba(255,255,255,0.05); color:var(--fg); border:1px solid var(--stroke);
+    border-radius:12px; padding:10px 12px; outline:none;
+  }
+  .textarea{min-height:80px; resize:vertical}
+  .row-end{display:flex; justify-content:flex-end; gap:8px}
+  .hidden{display:none}
+  .notice{padding:8px 12px; border:1px solid var(--stroke); background:rgba(255,255,255,0.04); border-radius:10px; color:var(--muted); font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Akermansex Mods</div>
+  <div class="filters">
+    <button onclick="sortBuilds('new')">🆕 Новые</button>
+    <button onclick="sortBuilds('old')">📜 Старые</button>
+    <button onclick="sortBuilds('top')">🔥 Топ скачиваний</button>
+  </div>
+  <div class="admin">
+    <input id="adminCode" type="password" placeholder="Код доступа" oninput="checkAdminCode(this.value)" />
+    <button id="addBtn" class="btn hidden" onclick="openModal()">Выложить сборку</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="alert" class="notice">Подключи Supabase вверху файла (URL и ANON KEY), чтобы включить постоянное хранение.</div>
+  <section id="grid" class="grid"></section>
+</main>
+
+<!-- Модалка добавления -->
+<div id="modal" class="modal">
+  <div class="modal__inner">
+    <div class="modal__header">
+      <h3>Новая сборка</h3>
+      <button class="btn-ghost" onclick="closeModal()">✕</button>
+    </div>
+    <form id="form" class="form">
+      <label class="field">
+        <span>Название</span>
+        <input class="input" name="title" placeholder="Напр. Premium UI" required />
+      </label>
+      <label class="field">
+        <span>Описание</span>
+        <textarea class="textarea" name="notes" placeholder="Коротко о сборке"></textarea>
+      </label>
+      <label class="field">
+        <span>Обложка (изображение)</span>
+        <input class="file" name="cover" type="file" accept="image/*" required />
+      </label>
+      <label class="field">
+        <span>Файл сборки</span>
+        <input class="file" name="file" type="file" required />
+      </label>
+      <div class="row-end">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Отмена</button>
+        <button type="submit" class="btn">Загрузить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- supabase-js (браузерный SDK) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ——— КОНСТАНТЫ И ИНИЦИАЛИЗАЦИЯ ———
+  const ACCESS_CODE = 'akertopseksi888';
+  const grid = document.getElementById('grid');
+  const modal = document.getElementById('modal');
+  const addBtn = document.getElementById('addBtn');
+  const form = document.getElementById('form');
+  const notice = document.getElementById('alert');
+
+  const supabase = (window.SUPABASE_URL && window.SUPABASE_ANON_KEY)
+    ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
+    : null;
+
+  if (supabase) notice.classList.add('hidden');
+
+  // ——— UI ———
+  function openModal(){ modal.style.display='grid'; }
+  function closeModal(){ modal.style.display='none'; }
+
+  function checkAdminCode(val){
+    if(val === ACCESS_CODE){ addBtn.classList.remove('hidden'); localStorage.setItem('admin_ok', '1'); }
+    else{ addBtn.classList.add('hidden'); localStorage.removeItem('admin_ok'); }
+  }
+  // восстановим доступ при перезагрузке
+  if(localStorage.getItem('admin_ok') === '1'){ addBtn.classList.remove('hidden'); }
+
+  // ——— РЕНДЕР ———
+  let builds = [];
+  function render(buildsList){
+    grid.innerHTML = '';
+    for(const b of buildsList){
+      const el = document.createElement('article');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="card__media">
+          <img src="${b.cover_url}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="row">
+            <h3 class="title">${escapeHtml(b.title)}</h3>
+            <span class="tag">${fmtDate(b.created_at)}</span>
+          </div>
+          <div class="meta">
+            <span class="tag">⬇ <strong>${b.downloads ?? 0}</strong></span>
+            ${b.size_bytes ? `<span class="tag">${prettySize(b.size_bytes)}</span>` : ''}
+          </div>
+          <div class="notes">${escapeHtml(b.notes || '')}</div>
+          <div class="actions">
+            <button class="btn" onclick="downloadBuild('${b.id}', '${b.file_url}')">Скачать</button>
+            ${localStorage.getItem('admin_ok') ? `<button class="btn-ghost" onclick="removeBuild('${b.id}')">Удалить</button>` : ''}
+          </div>
+        </div>
+      `;
+      grid.appendChild(el);
+    }
+  }
+
+  // ——— ЗАГРУЗКА/СОРТИРОВКА ———
+  async function loadBuilds(){
+    if(!supabase){ grid.innerHTML = ''; return; }
+    const { data, error } = await supabase
+      .from('builds')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if(error){ console.error(error); return; }
+    builds = data || [];
+    render(builds);
+  }
+
+  function sortBuilds(type){
+    const arr = [...builds];
+    if(type==='new') arr.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
+    if(type==='old') arr.sort((a,b)=> new Date(a.created_at) - new Date(b.created_at));
+    if(type==='top') arr.sort((a,b)=> (b.downloads||0) - (a.downloads||0));
+    render(arr);
+  }
+
+  // ——— ОБРАБОТКА ФОРМЫ ———
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!supabase){ return alert('Подключи Supabase вверху файла'); }
+    const fd = new FormData(form);
+    const title = fd.get('title').toString().trim();
+    const notes = (fd.get('notes') || '').toString().trim();
+    const cover = fd.get('cover');
+    const file = fd.get('file');
+
+    if(!title || !cover || !file) return alert('Заполни название и выбери файлы');
+
+    try{
+      // 1) Загружаем файлы в Storage (публичный бакет)
+      const id = crypto.randomUUID();
+      const coverPath = `covers/${id}-${sanitize(cover.name)}`;
+      const filePath  = `files/${id}-${sanitize(file.name)}`;
+
+      const up1 = await supabase.storage.from(window.SUPABASE_BUCKET).upload(coverPath, cover, { contentType: cover.type });
+      if(up1.error) throw up1.error;
+
+      const up2 = await supabase.storage.from(window.SUPABASE_BUCKET).upload(filePath, file, { contentType: file.type });
+      if(up2.error) throw up2.error;
+
+      const { data: cpub } = supabase.storage.from(window.SUPABASE_BUCKET).getPublicUrl(coverPath);
+      const { data: fpub } = supabase.storage.from(window.SUPABASE_BUCKET).getPublicUrl(filePath);
+
+      // 2) Пишем метаданные в таблицу
+      const { data: inserted, error: insErr } = await supabase
+        .from('builds')
+        .insert({
+          title,
+          notes,
+          cover_url: cpub.publicUrl,
+          file_url: fpub.publicUrl,
+          size_bytes: file.size,
+          downloads: 0
+        })
+        .select()
+        .single();
+
+      if(insErr) throw insErr;
+
+      // 3) UI
+      closeModal();
+      form.reset();
+      builds.unshift(inserted);
+      render(builds);
+    }catch(err){
+      console.error(err);
+      alert('Ошибка загрузки. Подробности в консоли.');
+    }
+  });
+
+  // ——— ДЕЙСТВИЯ С КАРТОЧКОЙ ———
+  async function downloadBuild(id, url){
+    // открываем файл
+    window.open(url, '_blank');
+    if(!supabase) return;
+
+    // инкрементируем счётчик на сервере
+    const { data, error } = await supabase
+      .from('builds')
+      .update({ downloads: (builds.find(b=>b.id===id)?.downloads || 0) + 1 })
+      .eq('id', id)
+      .select()
+      .single();
+    if(!error){
+      const i = builds.findIndex(b=>b.id===id);
+      if(i>-1){ builds[i] = data; render(builds); }
+    }
+  }
+
+  async function removeBuild(id){
+    if(!confirm('Удалить сборку?')) return;
+    if(!supabase) return alert('Нет подключения к Supabase');
+    // Удаляем запись (файлы можно чистить отдельным воркером — упрощаем)
+    const { error } = await supabase.from('builds').delete().eq('id', id);
+    if(!error){
+      builds = builds.filter(b=>b.id!==id);
+      render(builds);
+    }
+  }
+
+  // ——— УТИЛИТЫ ———
+  function escapeHtml(s=''){ return s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function prettySize(bytes){
+    const u=['Б','КБ','МБ','ГБ','ТБ']; let i=0; let n=bytes||0;
+    while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+    return `${n.toFixed(n<10&&i?1:0)} ${u[i]}`;
+  }
+  function fmtDate(ts){ return new Date(ts || Date.now()).toLocaleDateString('ru-RU', {year:'numeric', month:'short', day:'2-digit'}); }
+  function sanitize(name){ return name.replace(/[^a-zA-Z0-9._-]+/g,'_'); }
+
+  // ——— СТАРТ ———
+  loadBuilds();
+</script>
+</body>
+</html>
